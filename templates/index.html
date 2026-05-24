@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resida - Premium Home Rental DBMS</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="glass-bg"></div>
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fa-solid fa-house-chimney-window logo-icon"></i>
+                <span class="logo-text">Resida</span>
+            </div>
+
+            <!-- Role Selector in Sidebar -->
+            <div class="user-profile-section">
+                <label for="user-selector" class="section-label">Select User Session</label>
+                <div class="custom-select-wrapper">
+                    <select id="user-selector" class="user-select">
+                        <option value="" disabled selected>Loading users...</option>
+                    </select>
+                </div>
+                <div id="role-badge" class="role-badge tenant">Tenant View</div>
+            </div>
+
+            <nav class="nav-menu">
+                <ul class="nav-list">
+                    <!-- Tenant Links -->
+                    <li class="nav-item active" id="nav-browse" onclick="switchTab('browse')">
+                        <i class="fa-solid fa-compass"></i>
+                        <span>Browse Homes</span>
+                    </li>
+                    <li class="nav-item" id="nav-bookings" onclick="switchTab('bookings')">
+                        <i class="fa-solid fa-receipt"></i>
+                        <span>My Bookings</span>
+                    </li>
+                    <!-- Landlord Links -->
+                    <li class="nav-item" id="nav-listings" onclick="switchTab('listings')" style="display: none;">
+                        <i class="fa-solid fa-hotel"></i>
+                        <span>My Listings</span>
+                    </li>
+                    <li class="nav-item" id="nav-requests" onclick="switchTab('requests')" style="display: none;">
+                        <i class="fa-solid fa-bell-concierge"></i>
+                        <span>Rental Requests</span>
+                        <span class="badge" id="requests-badge" style="display: none;">0</span>
+                    </li>
+                    <li class="nav-item" id="nav-add-property" onclick="switchTab('add-property')" style="display: none;">
+                        <i class="fa-solid fa-plus-minus"></i>
+                        <span>List Property</span>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            
+            <!-- Header Section -->
+            <header class="header">
+                <div class="header-left">
+                    <h1 id="welcome-message">Find your next perfect stay</h1>
+                    <p class="subtitle" id="role-subtitle">Explore premium rental properties across the nation.</p>
+                </div>
+                <!-- Mini Stats Dashboard -->
+                <div class="header-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fa-solid fa-house"></i></div>
+                        <div class="stat-details">
+                            <span class="stat-value" id="stat-total-properties">0</span>
+                            <span class="stat-label">Properties</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fa-solid fa-calendar-check"></i></div>
+                        <div class="stat-details">
+                            <span class="stat-value" id="stat-total-bookings">0</span>
+                            <span class="stat-label">Rentals</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Notification Banner -->
+            <div id="toast" class="toast hidden"></div>
+
+            <!-- Tab 1: Browse / Search Properties (Tenant) -->
+            <section id="tab-browse" class="tab-pane active">
+                
+                <!-- Localize City Banner -->
+                <div class="local-city-banner glass-card">
+                    <div class="city-banner-content">
+                        <i class="fa-solid fa-location-crosshairs location-pulse"></i>
+                        <div>
+                            <h3 class="banner-title">Localize to Your City</h3>
+                            <p class="banner-desc">Auto-detect or type your city to instantly generate live rent listings in your area.</p>
+                        </div>
+                    </div>
+                    <div class="city-banner-inputs">
+                        <input type="text" id="custom-city-input" placeholder="e.g. London, Mumbai...">
+                        <button class="btn btn-primary btn-sm" id="detect-city-btn"><i class="fa-solid fa-location-arrow"></i> Detect City</button>
+                        <button class="btn btn-secondary btn-sm" id="set-city-btn">Set City</button>
+                    </div>
+                </div>
+
+                <!-- Search and Filters Box -->
+                <div class="filter-panel glass-card">
+                    <div class="search-bar">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search by property title, descriptions, or city (e.g. Seattle, Miami)...">
+                    </div>
+                    <div class="filter-controls">
+                        <div class="filter-group">
+                            <label><i class="fa-solid fa-dollar-sign"></i> Min Price</label>
+                            <input type="number" id="filter-min-price" placeholder="Min" min="0">
+                        </div>
+                        <div class="filter-group">
+                            <label><i class="fa-solid fa-dollar-sign"></i> Max Price</label>
+                            <input type="number" id="filter-max-price" placeholder="Max" min="0">
+                        </div>
+                        <div class="filter-group">
+                            <label><i class="fa-solid fa-bed"></i> Bedrooms</label>
+                            <select id="filter-bedrooms">
+                                <option value="">Any Beds</option>
+                                <option value="1">1+ Bed</option>
+                                <option value="2">2+ Beds</option>
+                                <option value="3">3+ Beds</option>
+                                <option value="4">4+ Beds</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" id="apply-filters-btn">
+                            <i class="fa-solid fa-sliders"></i> Apply Filters
+                        </button>
+                        <button class="btn btn-secondary" id="clear-filters-btn">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Properties Grid -->
+                <div class="grid-container" id="properties-grid">
+                    <!-- Dynamic property cards get injected here -->
+                </div>
+            </section>
+
+            <!-- Tab 2: Tenant Bookings -->
+            <section id="tab-bookings" class="tab-pane">
+                <div class="glass-card table-card">
+                    <h2 class="section-title">My Rental Booking History</h2>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Property</th>
+                                    <th>Address</th>
+                                    <th>Dates</th>
+                                    <th>Monthly Price</th>
+                                    <th>Total Cost</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tenant-bookings-table-body">
+                                <!-- Dynamic booking rows get injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 3: Landlord Listings -->
+            <section id="tab-listings" class="tab-pane">
+                <div class="tab-header-row">
+                    <h2 class="section-title">Your Listed Properties</h2>
+                    <button class="btn btn-primary" onclick="switchTab('add-property')">
+                        <i class="fa-solid fa-plus"></i> List New Property
+                    </button>
+                </div>
+                <div class="grid-container" id="landlord-listings-grid">
+                    <!-- Dynamic cards for properties owned by this landlord -->
+                </div>
+            </section>
+
+            <!-- Tab 4: Landlord Rental Booking Requests -->
+            <section id="tab-requests" class="tab-pane">
+                <h2 class="section-title">Pending Booking Approvals</h2>
+                <div class="requests-list" id="landlord-requests-list">
+                    <!-- Dynamic cards of tenants wanting to rent landlord's homes -->
+                </div>
+            </section>
+
+            <!-- Tab 5: List a Property Form (Landlord) -->
+            <section id="tab-add-property" class="tab-pane">
+                <div class="glass-card form-card">
+                    <h2 class="section-title">List a New Property for Rent</h2>
+                    <form id="add-property-form" onsubmit="handlePostProperty(event)">
+                        <div class="form-grid">
+                            <div class="form-group col-span-2">
+                                <label for="prop-title">Property Title</label>
+                                <input type="text" id="prop-title" placeholder="e.g. Modern Minimalist Condo near Beach" required>
+                            </div>
+                            <div class="form-group col-span-2">
+                                <label for="prop-description">Detailed Description</label>
+                                <textarea id="prop-description" rows="4" placeholder="Describe the rooms, neighborhood, amenities, utilities..." required></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="prop-address">Street Address</label>
+                                <input type="text" id="prop-address" placeholder="e.g. 521 Bayview Ave" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="prop-city">City</label>
+                                <input type="text" id="prop-city" placeholder="e.g. Miami" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="prop-price">Monthly Rental Price ($)</label>
+                                <input type="number" id="prop-price" placeholder="e.g. 2400" min="1" required>
+                            </div>
+                            <div class="form-group-row">
+                                <div class="form-group half-width">
+                                    <label for="prop-bedrooms">Bedrooms</label>
+                                    <input type="number" id="prop-bedrooms" placeholder="3" min="1" required>
+                                </div>
+                                <div class="form-group half-width">
+                                    <label for="prop-bathrooms">Bathrooms</label>
+                                    <input type="number" id="prop-bathrooms" placeholder="2" min="1" required>
+                                </div>
+                            </div>
+                            <div class="form-group col-span-2">
+                                <label for="prop-image">Property Image URL</label>
+                                <input type="url" id="prop-image" placeholder="https://images.unsplash.com/photo-..." required>
+                                <span class="help-text">Use any image URL or select from our presets below.</span>
+                                <div class="image-presets">
+                                    <div class="preset-img" onclick="setPresetImage('https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=800&q=80')">Luxury Villa</div>
+                                    <div class="preset-img" onclick="setPresetImage('https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80')">Cozy Apartment</div>
+                                    <div class="preset-img" onclick="setPresetImage('https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=800&q=80')">Modern Kitchen/Living</div>
+                                    <div class="preset-img" onclick="setPresetImage('https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80')">Suburban Cottage</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-upload"></i> List Property</button>
+                            <button type="reset" class="btn btn-secondary">Reset</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Modal 1: Details & Book / Review Modal -->
+    <div id="details-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-card">
+            <button class="close-modal-btn" onclick="closeDetailsModal()">&times;</button>
+            <div class="modal-body-layout">
+                <div class="modal-gallery">
+                    <img id="modal-prop-image" src="" alt="Property Visual">
+                    <div id="modal-price-tag" class="modal-price-tag">$0/mo</div>
+                </div>
+                <div class="modal-details-pane">
+                    <h2 id="modal-prop-title" class="modal-title">Property Title</h2>
+                    <p class="modal-address" id="modal-prop-address"><i class="fa-solid fa-location-dot"></i> Street, City</p>
+                    
+                    <div class="modal-specs">
+                        <span id="modal-prop-beds"><i class="fa-solid fa-bed"></i> 0 Beds</span>
+                        <span id="modal-prop-baths"><i class="fa-solid fa-bath"></i> 0 Baths</span>
+                        <span id="modal-prop-status" class="status-pill status-available">Available</span>
+                    </div>
+
+                    <div class="modal-owner-info">
+                        <strong>Listed by:</strong> <span id="modal-owner-name">Owner Name</span> (<span id="modal-owner-phone">Phone</span>)
+                    </div>
+
+                    <div class="modal-section-divider"></div>
+                    
+                    <h3>Description</h3>
+                    <p id="modal-prop-desc" class="modal-description">Detailed property description text...</p>
+                    
+                    <div class="modal-section-divider"></div>
+
+                    <!-- Booking Widget (Only shows when property is Available and role is Tenant) -->
+                    <div id="booking-widget" class="booking-widget">
+                        <h3>Book This Rental</h3>
+                        <div class="booking-inputs">
+                            <div class="booking-input-group">
+                                <label for="book-start-date">Move-in Date</label>
+                                <input type="date" id="book-start-date">
+                            </div>
+                            <div class="booking-input-group">
+                                <label for="book-end-date">Move-out Date</label>
+                                <input type="date" id="book-end-date">
+                            </div>
+                        </div>
+                        <div class="booking-summary" style="display: none;" id="booking-summary">
+                            <span>Total Estimated:</span>
+                            <strong id="booking-total-price">$0</strong>
+                        </div>
+                        <button class="btn btn-primary btn-full" id="confirm-booking-btn">Request Reservation</button>
+                    </div>
+
+                    <!-- Reviews Section -->
+                    <div class="reviews-widget">
+                        <div class="reviews-header">
+                            <h3>Reviews</h3>
+                            <button class="btn btn-secondary btn-sm" id="write-review-toggle-btn" onclick="toggleReviewForm()">
+                                <i class="fa-regular fa-comment-dots"></i> Write Review
+                            </button>
+                        </div>
+
+                        <!-- Review Submission Form (Only Tenant can submit) -->
+                        <form id="review-form" class="review-form hidden" onsubmit="handlePostReview(event)">
+                            <div class="rating-picker">
+                                <span class="rating-label">Rating:</span>
+                                <div class="stars-input">
+                                    <i class="fa-regular fa-star star-opt" data-rating="1" onclick="selectStarRating(1)"></i>
+                                    <i class="fa-regular fa-star star-opt" data-rating="2" onclick="selectStarRating(2)"></i>
+                                    <i class="fa-regular fa-star star-opt" data-rating="3" onclick="selectStarRating(3)"></i>
+                                    <i class="fa-regular fa-star star-opt" data-rating="4" onclick="selectStarRating(4)"></i>
+                                    <i class="fa-regular fa-star star-opt" data-rating="5" onclick="selectStarRating(5)"></i>
+                                </div>
+                            </div>
+                            <textarea id="review-comment" placeholder="Share your experience renting this place..." rows="3" required></textarea>
+                            <button type="submit" class="btn btn-primary btn-sm">Submit Review</button>
+                        </form>
+
+                        <div class="reviews-list-container" id="modal-reviews-list">
+                            <!-- Dynamic review entries injected here -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
